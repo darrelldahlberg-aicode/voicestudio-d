@@ -40,7 +40,7 @@ def _disk_free_gb(path: str) -> float:
 
 # ── Setup Status ───────────────────────────────────────────────────────────
 
-def _ready_other_engine(engines: list[str]) -> bool:
+def _ready_other_engine(active: str, engines: list[str]) -> bool:
     """Whether the chosen TTS engine is outside ``engines`` and ready to use.
 
     A required model is the default engine's weights. Someone who installed
@@ -54,7 +54,6 @@ def _ready_other_engine(engines: list[str]) -> bool:
     try:
         from services import tts_backend
 
-        active = tts_backend.active_backend_id()
         if active in engines:
             return False
         ok, _ = tts_backend.get_backend_class(active).is_available()
@@ -72,10 +71,17 @@ def _ready_other_engine(engines: list[str]) -> bool:
 
 def required_models() -> list[dict]:
     """Required catalogue rows the current engine choice still needs."""
+    from services.tts_backend import active_backend_id
+
+    # Keep the original first-run download for installations pinned to the
+    # native OmniVoice checkpoint. They need no VoxCPM2 model to continue.
+    active = active_backend_id()
+    if active in {"omnivoice", "omnivoice-subprocess"}:
+        return [model for model in KNOWN_MODELS if active in model.get("engines", [])]
     return [
         model
         for model in KNOWN_MODELS
-        if model.get("required") and not _ready_other_engine(list(model.get("engines") or []))
+        if model.get("required") and not _ready_other_engine(active, list(model.get("engines") or []))
     ]
 
 

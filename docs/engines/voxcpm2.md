@@ -5,6 +5,42 @@ zero-shot voice cloning, and — uniquely among VoiceStudio's engines —
 **voice design**: creating a synthetic voice from a text description
 ("young female, warm tone, British accent") with no reference audio at all.
 
+## Audio creation in this fork
+
+A fresh backend uses VoxCPM2 for speech. An explicit request engine, an environment engine setting, or a saved engine choice takes precedence, in that order. A legacy install with only an explicit `OMNIVOICE_MODEL` checkpoint keeps using OmniVoice. Install the VoxCPM2 runtime in Model Catalogue and download its weights. Review the model notice there if prompted.
+
+With this fork's backend running locally, render two WAV files through the normal generation endpoint. Both requests use the default engine. The copy and voice are synthetic test material.
+
+```python
+from pathlib import Path
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+takes = {
+    "English": "Looking for a sofa with room for everyone? Try the corner seat first. Stretch out, settle in, and see how it feels. Seven hundred ninety-nine dollars. Shop now.",
+    "Spanish": "¿Buscas un sofá para toda la familia? Prueba primero el asiento de la esquina. Estírate y ponte cómodo. El precio es de setecientos noventa y nueve dólares. Compra hoy.",
+}
+for language, text in takes.items():
+    body = urlencode({"text": text, "language": language}).encode()
+    req = Request("http://127.0.0.1:3900/generate", data=body)
+    with urlopen(req, timeout=1200) as response:
+        Path(f"sofa-{language.lower()}.wav").write_bytes(response.read())
+```
+
+Listen for a natural pause after the question, clear pronunciation of “sofa” or “sofá,” and an unhurried call to action. Record render time and retakes when comparing engines.
+
+### CPU pilot on a memory-constrained workstation
+
+The stock VoxCPM 2.0.3 loader stopped during initialization on a 9.7 GiB Linux CPU host. For a test on similar hardware, the [opt-in CPU loader patch](../../patches/voxcpm-2.0.3-cpu-pilot.patch) avoids a second full copy of the model. Inference uses the original checkpoint and checks all parameter names when loading. The patch applies only to unadapted CPU inference with the pilot flag enabled.
+
+Use a disposable Python environment outside a Git checkout. The tested environment used Python 3.12, CPU builds of PyTorch and torchaudio 2.8.0, VoxCPM 2.0.3, and Accelerate 1.16.0. Apply the patch to this environment only:
+
+1. Install the versions above and the backend dependencies. Use the engine environment's Python to print its package directory with `python -c "import sysconfig; print(sysconfig.get_path('purelib'))"`.
+2. From that directory, run `git apply --check <absolute-patch-path>` and then `git apply <absolute-patch-path>`.
+3. Set `VOXCPM_CPU_PILOT=1` in the backend process environment. Start the fork using the patched Python environment and run the bilingual check above. If using an isolated engine runtime, patch its environment and confirm it receives the flag.
+
+To restore the stock loader, unset the flag. To remove the patch, run `git apply -R <absolute-patch-path>` from the same directory. A newer VoxCPM release needs its own compatibility check.
+
 ## When to pick it
 
 - You want voice design without a reference clip.
