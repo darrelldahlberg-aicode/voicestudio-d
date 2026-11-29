@@ -9,8 +9,7 @@ per-request override. These tests prove:
   2. An explicit per-request `engine` form field overrides the selection
      (same pattern as /ws/tts's `engine` and /v1/audio/speech's `model`).
   3. Unknown / unavailable engines fail with an actionable 400.
-  4. The default path (no selection, no override) still runs OmniVoice —
-     backward compatible for existing API consumers.
+  4. New audio jobs use VoxCPM2. Explicit OmniVoice checkpoints still work.
   5. Engines with `applies_own_mastering=True` skip the broadcast mastering
      chain, mirroring /v1/audio/speech and /ws/tts.
 
@@ -198,9 +197,26 @@ def test_generate_cpu_only_host_emits_no_routing_header(client, monkeypatch, no_
     assert "x-omnivoice-routing" not in {k.lower() for k in res.headers}
 
 
+@pytest.mark.parametrize("language", ["English", "Spanish"])
+def test_generate_fresh_audio_defaults_to_voxcpm2(client, monkeypatch, tmp_path, no_omnivoice_model, language):
+    from core import prefs
+
+    monkeypatch.setattr(prefs, "_PREFS_PATH", str(tmp_path / "prefs.json"))
+    monkeypatch.delenv("OMNIVOICE_MODEL", raising=False)
+    monkeypatch.delenv("OMNIVOICE_TTS_BACKEND", raising=False)
+    fake = _make_fake_engine("voxcpm2", own_mastering=True)
+    monkeypatch.setitem(_tts_mod()._REGISTRY, "voxcpm2", fake)
+    res = client.post("/generate", data={"text": "Sofa", "language": language})
+    assert res.status_code == 200, res.text
+    assert res.content.startswith(b"RIFF")
+    assert len(fake.calls) == 1
+    assert fake.calls[0][0] == "Sofa"
+
+
 @pytest.mark.usefixtures("cpu_host")
-def test_generate_default_path_still_runs_omnivoice(client, monkeypatch, tmp_path):
-    """No selection + no override → the OmniVoice model path, unchanged."""
+def test_generate_with_explicit_omnivoice_checkpoint(client, monkeypatch, tmp_path):
+    """An explicitly configured OmniVoice checkpoint retains its engine."""
+    monkeypatch.setenv("OMNIVOICE_MODEL", "legacy/checkpoint")
     # Neutralize any persisted Settings pick so the default resolution applies.
     from core import prefs as _prefs
     monkeypatch.setattr(_prefs, "_PREFS_PATH", str(tmp_path / "prefs.json"))

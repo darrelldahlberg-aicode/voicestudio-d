@@ -104,7 +104,9 @@
 - **Narrate & batch** — Stories, audiobooks and queued jobs
 - **Connect & automate** — Local API, MCP, reusable recipes and watch folders
 
-Start with **VoiceStudio** (default, powered by k2-fsa/OmniVoice), or pick from dozens of other engines in the Model Manager. See the [features & engine catalog](docs/feature-catalog.md).
+This fork is the default repository for spoken audio in the Content Creation Engine and AI Video Editor. Fresh, unconfigured speech jobs use **VoxCPM2**. In Model Catalogue, install the VoxCPM2 engine and its weights before your first take. For a saved installation, select VoxCPM2 in Settings to switch. The ready-made installers above are upstream builds. Run the backend from this fork for its defaults.
+
+Use the [VoxCPM2 setup and bilingual recording check](docs/engines/voxcpm2.md) or browse the [engine catalog](docs/feature-catalog.md).
 
 <p align="center"><a href="https://discord.gg/bzQavDfVV9"><img src="docs/assets/discord-community.svg" alt="Come say hello! Join us on Discord" height="64" /></a></p>
 
@@ -123,7 +125,7 @@ Everything above is free, runs on your own hardware and needs no account. Pro an
         <li>Send jobs to your other GPUs while your projects stay local</li>
         <li>New features and fixes first</li>
       </ul>
-      <sub>Closed-source build, account required, 7-day full refund. The AGPL-3.0 app stays free, including commercial use under its terms. Neither licence covers model weights: the default OmniVoice weights are non-commercial (CC-BY-NC), so check each model's licence in the Model Manager before client work.</sub><br /><br />
+      <sub>Closed-source build, account required, 7-day full refund. The AGPL-3.0 app stays free, including commercial use under its terms. Neither licence covers model weights: the optional OmniVoice weights are non-commercial (CC-BY-NC), so check each model's licence in the Model Manager before client work.</sub><br /><br />
       <strong><a href="https://voicestudio.sh/pro?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=readme-section">See Pro plans →</a></strong>
     </td>
     <td width="50%" valign="top">

@@ -5,6 +5,30 @@ zero-shot voice cloning, and — uniquely among VoiceStudio's engines —
 **voice design**: creating a synthetic voice from a text description
 ("young female, warm tone, British accent") with no reference audio at all.
 
+## Audio creation in this fork
+
+A fresh backend uses VoxCPM2 for speech. An explicit request engine, an environment engine setting, or a saved engine choice takes precedence, in that order. A legacy install with only an explicit `OMNIVOICE_MODEL` checkpoint keeps using OmniVoice. Install the VoxCPM2 runtime in Model Catalogue and download its weights. Review the model notice there if prompted.
+
+With this fork's backend running locally, render two WAV files through the normal generation endpoint. Both requests use the default engine. The copy and voice are synthetic test material.
+
+```python
+from pathlib import Path
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+takes = {
+    "English": "Looking for a sofa with room for everyone? Try the corner seat first. Stretch out, settle in, and see how it feels. Seven hundred ninety-nine dollars. Shop now.",
+    "Spanish": "¿Buscas un sofá para toda la familia? Prueba primero el asiento de la esquina. Estírate y ponte cómodo. El precio es de setecientos noventa y nueve dólares. Compra hoy.",
+}
+for language, text in takes.items():
+    body = urlencode({"text": text, "language": language}).encode()
+    req = Request("http://127.0.0.1:3900/generate", data=body)
+    with urlopen(req, timeout=1200) as response:
+        Path(f"sofa-{language.lower()}.wav").write_bytes(response.read())
+```
+
+Listen for a natural pause after the question, clear pronunciation of “sofa” or “sofá,” and an unhurried call to action. Record render time and retakes when comparing engines.
+
 ## When to pick it
 
 - You want voice design without a reference clip.

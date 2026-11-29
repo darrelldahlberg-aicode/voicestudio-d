@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-DEFAULT = "k2-fsa/OmniVoice"
+DEFAULT = "openbmb/VoxCPM2"
 
 
 class _Ready:
@@ -61,12 +61,13 @@ def test_an_installed_engine_without_its_weights_keeps_the_requirement(setup):
     assert wizard.setup_status()["models_ready"] is False
 
 
-def test_the_default_engine_still_needs_its_model(setup):
+@pytest.mark.parametrize(("engine", "repo_id"), [("voxcpm2", DEFAULT), ("omnivoice", "k2-fsa/OmniVoice")])
+def test_each_engine_requests_its_own_weights(setup, engine, repo_id):
     wizard, choose = setup
-    choose("omnivoice", _Ready)
+    choose(engine, _Ready)
     status = wizard.setup_status()
     assert status["models_ready"] is False
-    assert [m["repo_id"] for m in status["missing"]] == [DEFAULT]
+    assert [m["repo_id"] for m in status["missing"]] == [repo_id]
 
 
 def test_an_unready_or_unknown_choice_keeps_the_requirement(setup, monkeypatch):

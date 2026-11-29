@@ -10,7 +10,7 @@ A uniform protocol for every TTS engine. Today we ship:
 
 Callers should use `get_active_tts_backend()` to pick the configured engine
 instead of importing a specific class. The selection is controlled by the
-`OMNIVOICE_TTS_BACKEND` env var (default: `"omnivoice"`).
+`OMNIVOICE_TTS_BACKEND` env var or the saved engine. Fresh audio jobs use VoxCPM2.
 
 The protocol deliberately stays narrow: `generate(...)` returns a 1-channel
 tensor sampled at `sample_rate`. Streaming is left for a later pass — the
@@ -4948,7 +4948,9 @@ def active_backend_id() -> str:
     # Env var > persisted UI choice > default. Env wins so power-users can
     # pin a backend without the Settings picker silently undoing it.
     from core import prefs
-    return prefs.resolve("tts_backend", env="OMNIVOICE_TTS_BACKEND", default="omnivoice")
+    # Older installations sometimes selected OmniVoice by checkpoint alone.
+    default = "omnivoice" if os.environ.get("OMNIVOICE_MODEL", "").strip() else "voxcpm2"
+    return prefs.resolve("tts_backend", env="OMNIVOICE_TTS_BACKEND", default=default)
 
 
 # Cached active backend instance + its id (MM2-01). Without this, every call

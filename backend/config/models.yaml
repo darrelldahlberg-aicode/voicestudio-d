@@ -50,12 +50,20 @@
 models:
   # ── Required ──────────────────────────────────────────────────────────
 
+  - repo_id: "openbmb/VoxCPM2"
+    label: "VoxCPM2 (30 languages, voice cloning and design)"
+    role: TTS
+    engines: [voxcpm2]
+    size_gb: 5.0
+    required: true
+    known_files: [config.json, tokenizer.json, model.safetensors, audiovae.pth]
+    curated_on: [all]
+
   - repo_id: "k2-fsa/OmniVoice"
     label: "VoiceStudio TTS (k2-fsa/OmniVoice, 600+ languages, zero-shot)"
     role: TTS
     engines: [omnivoice, omnivoice-subprocess]
     size_gb: 2.4
-    required: true
     known_files:
       - config.json
       - tokenizer.json
@@ -63,7 +71,6 @@ models:
       - audio_tokenizer/config.json
       - audio_tokenizer/model.safetensors
       - audio_tokenizer/preprocessor_config.json
-    curated_on: [all]
 
   - repo_id: "audio-cpp/audio.cpp-gguf"
     label: "audio.cpp native bundle (Breeze-TTS-2 + Sortformer diarisation)"
@@ -363,13 +370,6 @@ models:
     engines: [kittentts]
     size_gb: 0.08
     curated_on: [all]
-
-  - repo_id: "openbmb/VoxCPM2"
-    label: "VoxCPM2 (30 languages, voice cloning and design)"
-    role: TTS
-    engines: [voxcpm2]
-    size_gb: 5.0
-    curated_on: [cuda]
 
   - repo_id: "FunAudioLLM/Fun-CosyVoice3-0.5B-2512"
     label: "CosyVoice 3 0.5B (multilingual zero-shot)"
