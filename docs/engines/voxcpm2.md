@@ -29,6 +29,18 @@ for language, text in takes.items():
 
 Listen for a natural pause after the question, clear pronunciation of “sofa” or “sofá,” and an unhurried call to action. Record render time and retakes when comparing engines.
 
+### CPU pilot on a memory-constrained workstation
+
+The stock VoxCPM 2.0.3 loader stopped during initialization on a 9.7 GiB Linux CPU host. For a test on similar hardware, the [opt-in CPU loader patch](../../patches/voxcpm-2.0.3-cpu-pilot.patch) avoids a second full copy of the model. Inference uses the original checkpoint and checks all parameter names when loading. The patch applies only to unadapted CPU inference with the pilot flag enabled.
+
+Use a disposable Python environment outside a Git checkout. The tested environment used Python 3.12, CPU builds of PyTorch and torchaudio 2.8.0, VoxCPM 2.0.3, and Accelerate 1.16.0. Apply the patch to this environment only:
+
+1. Install the versions above and the backend dependencies. Use the engine environment's Python to print its package directory with `python -c "import sysconfig; print(sysconfig.get_path('purelib'))"`.
+2. From that directory, run `git apply --check <absolute-patch-path>` and then `git apply <absolute-patch-path>`.
+3. Set `VOXCPM_CPU_PILOT=1` in the backend process environment. Start the fork using the patched Python environment and run the bilingual check above. If using an isolated engine runtime, patch its environment and confirm it receives the flag.
+
+To restore the stock loader, unset the flag. To remove the patch, run `git apply -R <absolute-patch-path>` from the same directory. A newer VoxCPM release needs its own compatibility check.
+
 ## When to pick it
 
 - You want voice design without a reference clip.

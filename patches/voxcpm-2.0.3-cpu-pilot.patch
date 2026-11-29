@@ -1,0 +1,37 @@
+--- a/voxcpm/model/voxcpm2.py
++++ b/voxcpm/model/voxcpm2.py
+@@ -1139,7 +1139,17 @@
+             raise FileNotFoundError(
+                 f"AudioVAE checkpoint not found. Expected either {audiovae_safetensors_path} or {audiovae_pth_path}"
+             )
+-        model = cls(config, tokenizer, audio_vae, lora_config, device=device)
++        low_memory = (
++            os.environ.get("VOXCPM_CPU_PILOT") == "1"
++            and not training and lora_config is None
++            and resolve_runtime_device(device, config.device) == "cpu"
++        )
++        if low_memory:
++            from accelerate import init_empty_weights
++            with init_empty_weights(include_buffers=False):
++                model = cls(config, tokenizer, audio_vae, lora_config, device=device)
++        else:
++            model = cls(config, tokenizer, audio_vae, lora_config, device=device)
+         if not training:
+             lm_dtype = get_dtype(model.config.dtype)
+             model = model.to(lm_dtype)
+@@ -1176,7 +1186,14 @@
+
+         # LoRALinear keeps weight/bias compatible with nn.Linear but adds
+         # lora_A/lora_B, which are absent from base pretrained checkpoints.
+-        model.load_state_dict(model_state_dict, strict=False)
++        if low_memory:
++            expected = model.state_dict()
++            for name, tensor in model_state_dict.items():
++                if name in expected and tensor.dtype != expected[name].dtype:
++                    model_state_dict[name] = tensor.to(expected[name].dtype)
++            model.load_state_dict(model_state_dict, strict=True, assign=True)
++        else:
++            model.load_state_dict(model_state_dict, strict=False)
+         if training:
+             return model
+         return model.to(model.device).eval().optimize(disable=not optimize)
